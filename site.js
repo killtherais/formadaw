@@ -89,11 +89,33 @@ void main(){vec3 o=texture2D(i,u).rgb,c=H(o);float v=c.z+(1.-c.z)*l;
  if(gl.width!=w||gl.height!=h){gl.width=w;gl.height=h;glx.viewport(0,0,w,h)}
  glx.texImage2D(glx.TEXTURE_2D,0,glx.RGB,glx.RGB,glx.UNSIGNED_BYTE,src);for(const k of'hsfplt')glx.uniform1f(glx.u[k],theme[k]);glx.drawArrays(glx.TRIANGLE_STRIP,0,4);return gl}
 const IMG={};
-function pics(){$$('canvas.pic').forEach(c=>{const im=IMG[c.dataset.p];if(!im?.ok)return;const w=im.naturalWidth,h=im.naturalHeight;c.width=w;c.height=h;c.getContext('2d').drawImage(plain()?im:paint(im,w,h)||im,0,0)});
- $$('video[data-v]').forEach(v=>{let c=v.nextElementSibling;if(plain()){if(c)c.hidden=true;return}if(!c){c=document.createElement('canvas');c.setAttribute('aria-hidden','true');v.after(c)}c.hidden=false;tintFilm(v)})}
-function tintFilm(v){const c=v.nextElementSibling;if(!c||c.hidden)return;const src=v.readyState>1?v:IMG[v.dataset.v]?.ok&&IMG[v.dataset.v];if(!src)return;
+/* a picture at the screen's own pixels: browsers shrink softly, Lanczos keeps the small words crisp */
+let lz=null;
+function lanczos(){
+ const x=document.createElement('canvas').getContext('webgl',{preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:true});if(!x)return false;
+ const p=x.createProgram(),add=(t,s)=>{const o=x.createShader(t);x.shaderSource(o,s);x.compileShader(o);x.attachShader(p,o)};
+ add(x.VERTEX_SHADER,'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}');
+ add(x.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D i;uniform vec2 n;uniform float k;
+float L(float x){x=abs(x);if(x<1e-4)return 1.;if(x>=3.)return 0.;float p=3.14159265*x;return 3.*sin(p)*sin(p/3.)/(p*p);}
+void main(){vec2 p=u*n-.5,b=floor(p);vec3 s=vec3(0.);float t=0.;
+ for(int y=-9;y<=10;y++){float v=L((b.y+float(y)-p.y)/k);if(v!=0.)for(int x=-9;x<=10;x++){float w=v*L((b.x+float(x)-p.x)/k);if(w!=0.){s+=w*texture2D(i,(b+vec2(float(x),float(y))+.5)/n).rgb;t+=w;}}}
+ gl_FragColor=vec4(s/t,1.);}`);
+ x.bindAttribLocation(p,0,'a');x.linkProgram(p);if(!x.getProgramParameter(p,x.LINK_STATUS))return false;
+ x.useProgram(p);x.bindBuffer(x.ARRAY_BUFFER,x.createBuffer());x.bufferData(x.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),x.STATIC_DRAW);x.enableVertexAttribArray(0);x.vertexAttribPointer(0,2,x.FLOAT,false,0,0);
+ x.bindTexture(x.TEXTURE_2D,x.createTexture());
+ for(const[a,b]of[[x.TEXTURE_MIN_FILTER,x.NEAREST],[x.TEXTURE_MAG_FILTER,x.NEAREST],[x.TEXTURE_WRAP_S,x.CLAMP_TO_EDGE],[x.TEXTURE_WRAP_T,x.CLAMP_TO_EDGE]])x.texParameteri(x.TEXTURE_2D,a,b);
+ return{x,n:x.getUniformLocation(p,'n'),k:x.getUniformLocation(p,'k')}}
+function shrink(im,w,h){
+ const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas'),g=c.getContext('2d');c.width=w;c.height=h;lz??=lanczos();
+ if(lz&&w<W){const x=lz.x;x.canvas.width=w;x.canvas.height=h;x.viewport(0,0,w,h);x.texImage2D(x.TEXTURE_2D,0,x.RGB,x.RGB,x.UNSIGNED_BYTE,im);x.uniform2f(lz.n,W,H);x.uniform1f(lz.k,W/w);x.drawArrays(x.TRIANGLE_STRIP,0,4);
+  if(!x.isContextLost()){g.drawImage(x.canvas,0,0);return c}}
+ g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);return c}
+function pics(){$$('canvas.pic').forEach(c=>{const im=IMG[c.dataset.p];if(!im?.ok)return;const W=im.naturalWidth,H=im.naturalHeight,w=Math.min(W,Math.round((c.clientWidth||W)*Math.min(3,devicePixelRatio||1))),h=Math.round(H*w/W);
+  if(im.at?.width!=w)im.at=shrink(im,w,h);c.style.aspectRatio=W/H;c.width=w;c.height=h;c.getContext('2d').drawImage(plain()?im.at:paint(im.at,w,h)||im.at,0,0)});
+ $$('video[data-v]').forEach(v=>{let c=$('canvas',v.parentElement);if(plain()){if(c)c.hidden=true;return}if(!c){c=document.createElement('canvas');c.setAttribute('aria-hidden','true');v.after(c)}c.hidden=false;tintFilm(v)})}
+function tintFilm(v){const c=$('canvas',v.parentElement);if(!c||c.hidden)return;const src=v.readyState>1?v:IMG[v.dataset.v]?.ok&&IMG[v.dataset.v];if(!src)return;
  const w=v.videoWidth||src.naturalWidth,h=v.videoHeight||src.naturalHeight;if(!w)return;const o=paint(src,w,h);if(!o)return;if(c.width!=w||c.height!=h){c.width=w;c.height=h}c.getContext('2d').drawImage(o,0,0)}
-const load=n=>IMG[n]??=Object.assign(new Image(),{onload(){this.ok=true;pics()},src:`m/${n}.webp`});
+const load=n=>IMG[n]??=Object.assign(new Image(),{onload(){this.ok=true;pics()},src:`m/${n}.webp?v=b395f403`});
 
 /* ================= the studio: ten tracks and a mixer ================= */
 const dbAt=[[0,6],[.19,0],[.34,-6],[.49,-12],[.71,-24],[.94,-48],[1,-90]];
@@ -215,7 +237,7 @@ function tellFlp(){
  const chips=(a,off)=>a.slice(0,14).map(([x,c])=>`<span class="mod one${off?' off':' on'}"><i class="lamp"></i>${esc(x)}${c>1?`<em>×${c}</em>`:''}</span>`).join('')+(a.length>14?`<span class="c2">${t.more} ${a.length-14}</span>`:'');
  m.hidden=false;m.innerHTML=(f.plugins.length?`<p>${t.willp}</p>${chips(f.plugins)}`:'')+(f.kept.length?`<p>${t.will}</p>${chips(f.kept)}`:'')+(f.lost.length?`<p>${t.lost}</p>${chips(f.lost,1)}`:`<p>${t.none}</p>`);
 }
-function showFlp(f,name){proj=f&&{...f,name};tellFlp();if(calm||!f){shown=1;return drawFlp()}
+function showFlp(f,name){proj=f&&{...f,name};tellFlp();if(!f){shown=1;return drawFlp()}
  const t0=performance.now(),go=t=>{shown=clamp((t-t0)/900,0,1);drawFlp();if(shown<1)requestAnimationFrame(go)};go(t0)}
 async function takeFile(file){if(!file)return;$('#flp').scrollIntoView({behavior:calm?'auto':'smooth'});
  try{const r=readFlp(await file.arrayBuffer());showFlp({...r,channels:0,items:r.items.map(i=>[i.pos,i.len,i.track,i.kind,i.mute])},file.name)}catch{showFlp(false)}$('#ex').hidden=false}
@@ -242,7 +264,7 @@ const leds=$$('#mix .ch').map(c=>$$('.led b',c)),bank=$$('#bank .led b'),cells=$
 let quiet=true;
 function frame(t){
  raf=0;const dt=last?Math.min(200,t-last):16;last=t;let more=S.on||morph!=goal;
- if(morph!=goal)morph=calm?goal:goal>morph?Math.min(goal,morph+dt/1150):Math.max(goal,morph-dt/800);
+ if(morph!=goal)morph=goal>morph?Math.min(goal,morph+dt/1150):Math.max(goal,morph-dt/800);
  const p=S.pos(),top=scrollY<$('#top').offsetHeight;
  if(top)drawSong();
  if(S.on){if(top)$$('.ph').forEach(e=>e.style.transform=`translateX(${p*W}px)`);const s=p*DUR;$('#time').textContent=`0:${String(Math.floor(s)).padStart(2,'0')}.${String(Math.floor(s%1*100)).padStart(2,'0')}`;drawTip()}
@@ -280,12 +302,10 @@ $('#boom').onclick=async()=>{if(falling)return;falling=true;const d=$('.drop'),s
 
 /* ---- Pro EQ: the window is a picture, its graph is alive ---- */
 const eq=$('#eq'),bars=new Uint8Array(2048);
-const X0=.0163,X1=.991,Y0=(169-76.8)/296.2,DB=25.7/3/296.2;   // where 20 Hz, 20 kHz, 0 dB and one decibel are in that window
+const X0=-.0013,X1=1,Y0=.3141,DB=.02862;   // where 20 Hz, 20 kHz, 0 dB and one decibel are in that window
 const fx=f=>X0+(X1-X0)*Math.log(f/20)/Math.log(1000),xf=x=>20*1000**((x-X0)/(X1-X0));
 function drawEq(){
  const w=eq.clientWidth,h=eq.clientHeight;if(!w)return;const g=fitCanvas(eq);g.clearRect(0,0,w,h);
- for(const f of[20,30,50,100,200,300,500,1e3,2e3,3e3,5e3,1e4,2e4]){g.fillStyle=f==100||f==1e3||f==1e4?'#ffffff14':'#ffffff0a';g.fillRect(Math.round(fx(f)*w),h*.08,1,h)}
- for(let d=6;d>=-21;d-=3){g.fillStyle='#ffffff0c';g.fillRect(0,Math.round((Y0-d*DB)*h),w,1)}
  if(S.on&&S.an){S.an.getByteFrequencyData(bars);const nyq=S.ctx.sampleRate/2;g.beginPath();g.moveTo(0,h);
   for(let x=0;x<=w;x+=2){const a=xf(x/w)/nyq*2048,b=xf((x+3)/w)/nyq*2048;let v=0;
    if(b-a<1.5){const i=Math.floor(a),u=a-i;v=(bars[i]||0)*(1-u)+(bars[i+1]||0)*u}else for(let i=Math.floor(a);i<=b;i++)v=Math.max(v,bars[i]||0);
@@ -310,7 +330,7 @@ hall.onpointerdown=e=>{hall.setPointerCapture(e.pointerId);press()};hall.onpoint
 hall.onkeydown=e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();if(!e.repeat)press()}};hall.onkeyup=hall.onblur=()=>want&&lift();
 
 /* ---- Spin: its pads, where they are in its window ---- */
-const PX=[0,25.2,50,75.3],PY=[0,28,55.2,83];
+const PX=[0,25.34,50.68,75.93],PY=[0,25.87,51.57,77.1];
 $('#pads').innerHTML=S.padNames.map((n,i)=>`<button style="left:${PX[i%4]}%;top:${PY[i/4|0]}%" aria-label="${n}" aria-pressed="false"></button>`).join('');
 const pads=()=>$$('#pads button').forEach((b,i)=>b.setAttribute('aria-pressed',S.on&&S.pad==i&&i>0));
 $$('#pads button').forEach((b,i)=>b.onclick=()=>start().then(()=>{S.setPad(S.pad==i?0:i);pads();lamps()}).catch(()=>{}));
@@ -324,8 +344,11 @@ $('#own').onclick=()=>{own=!own;$('#own').setAttribute('aria-pressed',own);setCo
 
 /* ---- films play while they are on screen ---- */
 const vids=$$('video[data-v]'),roll=v=>{if(v.paused){v.run=0;return}if(!plain())tintFilm(v);v.requestVideoFrameCallback?v.requestVideoFrameCallback(()=>roll(v)):requestAnimationFrame(()=>roll(v))};
-vids.forEach(v=>{v.poster=`m/${v.dataset.v}.webp`;v.src=`m/${v.dataset.v}.mp4`;v.onplaying=()=>{if(!v.run){v.run=1;roll(v)}};v.onloadeddata=()=>!plain()&&tintFilm(v)});
+vids.forEach(v=>{v.poster=`m/${v.dataset.v}.webp?v=b395f403`;v.src=`m/${v.dataset.v}.mp4?v=b395f403`;v.onplaying=()=>{if(!v.run){v.run=1;roll(v)}};v.onloadeddata=()=>!plain()&&tintFilm(v)});
 const films=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&!calm?e.target.play().catch(()=>{}):e.target.pause()),{threshold:.2});vids.forEach(v=>films.observe(v));
+/* with the system's animations off nothing starts by itself: each film gets a play key */
+if(calm)vids.forEach(v=>{const b=document.createElement('button'),box=v.parentElement;b.className='key on roll';b.setAttribute('aria-label','Play');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.8v14.4a.9.9 0 0 0 1.4.8l11-7.2a.9.9 0 0 0 0-1.6l-11-7.2A.9.9 0 0 0 7 4.8z"/></svg>';box.append(b);
+ b.onclick=()=>v.play().catch(()=>{});v.addEventListener('play',()=>b.hidden=true);v.addEventListener('pause',()=>b.hidden=false);box.addEventListener('click',e=>{if(!b.contains(e.target)&&!v.paused)v.pause()})});
 const near=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){near.unobserve(e.target);load(e.target.dataset.p||e.target.dataset.v)}}),{rootMargin:'900px'});$$('canvas.pic,video[data-v]').forEach(c=>near.observe(c));
 
 /* ---- language, sizes ---- */
@@ -341,4 +364,4 @@ proj={...EXAMPLE,name:'beat 156.flp'};$('#ex').hidden=true;
 setLang((/[?&]lang=(ru|en)\b/.exec(location.search)||[])[1]||mem.get('lang')||((navigator.languages||[navigator.language]).some(x=>/^(ru|uk|be|kk)/i.test(x))?'ru':'en'));
 setTheme(THEMES[0]);knobs();
 document.fonts.ready.then(()=>{drawSong();drawFlp()});
-new ResizeObserver(()=>{drawSong();drawFlp();drawEq();drawTip()}).observe(document.body);
+let picT=0;new ResizeObserver(()=>{drawSong();drawFlp();drawEq();drawTip();clearTimeout(picT);picT=setTimeout(pics,160)}).observe(document.body);

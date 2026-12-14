@@ -202,7 +202,7 @@ a.mod:hover{filter:brightness(1.15)}
 #mods .mod{white-space:normal;height:auto;min-height:28px;padding-block:4px}
 
 .fallbox{position:relative;border-radius:18px;padding:clamp(12px,1.6vw,24px);background:var(--bay);box-shadow:inset 0 2px 6px var(--in1),inset 0 0 0 1px var(--in2),0 1px 0 var(--lip)}
-.drop{aspect-ratio:1464/840}
+.drop{aspect-ratio:1961/1281}
 .drop canvas{width:100%;height:100%;border-radius:12px;box-shadow:0 24px 50px -14px #000b;transform-origin:12% 8%}
 .drop.fall{position:relative;z-index:12}
 .drop.fall canvas{animation:fall 1.05s cubic-bezier(.5,0,.9,.6) forwards}
@@ -217,20 +217,20 @@ a.mod:hover{filter:brightness(1.15)}
 #status{margin:12px 0 0;min-height:3em;font-size:15px}
 
 #plug .sec{padding-bottom:0}
-.rack{display:grid;grid-template-columns:1.776fr 1.357fr;gap:clamp(12px,1.4vw,22px);margin:clamp(18px,2.4vw,34px)}
+.rack{display:grid;grid-template-columns:1.7725fr 1.361fr;gap:clamp(12px,1.4vw,22px);margin:clamp(18px,2.4vw,34px)}
 .win{position:relative}
 .win>canvas:first-child,.view>canvas{width:100%;height:auto;border-radius:12px;box-shadow:0 18px 34px -12px #000a}
 figcaption{padding:12px 4px 0;font-size:15px;color:var(--t2)}
 figcaption strong{color:var(--t1);font-weight:600}
-#eq{position:absolute;left:1.31%;width:92.14%;top:17.1%;height:65.8%;cursor:crosshair;touch-action:none}
-#hall{position:absolute;left:27.6%;width:45.2%;top:12.5%;height:33.3%;border-radius:2.2%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#eq{position:absolute;left:1.222%;width:92.384%;top:16.583%;height:66%;cursor:crosshair;touch-action:none}
+#hall{position:absolute;left:27.78%;width:44.56%;top:14.54%;height:30.62%;border-radius:1.4%/2.8%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
 #hall::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 75% at 50% 72%,color-mix(in srgb,var(--lit) 25%,#fff),color-mix(in srgb,var(--lit) 55%,transparent) 45%,transparent 80%);mix-blend-mode:screen;opacity:0;transition:opacity 1.6s}
 #hall.held::after{opacity:1;transition-duration:.25s}
-.spin{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,11fr);gap:clamp(18px,2.6vw,44px);align-items:stretch}
+.spin{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) min(70%,max(560px,(100vh - 130px)*1.3323));gap:clamp(18px,2.6vw,44px);align-items:stretch}
 .spin figcaption{display:flex;flex-direction:column;padding:6px 4px 0}.slots{padding:8px;display:grid;gap:5px;margin:auto 0 14px}.slots .mod{height:31px;font-size:13px}.spin figcaption p:nth-child(2){margin:24px 0 10px;color:var(--t1);font-weight:600}.spin .slots{margin-top:0}.spin figcaption p:last-child{margin-top:auto}
 .view{position:relative;overflow:hidden;border-radius:12px}
-.pads{position:absolute;left:28.1%;width:68.3%;top:50.7%;height:49.3%}
-.pads button{position:absolute;width:24.1%;height:24.9%;border-radius:8px}
+.pads{position:absolute;left:29.01%;width:68.6%;top:42.45%;height:44.3%}
+.pads button{position:absolute;width:24.07%;height:23.1%;border-radius:6.5%/14%}
 .pads button:hover{box-shadow:inset 0 0 0 1px #ffffff40}
 .pads button[aria-pressed=true]{background:color-mix(in srgb,var(--lit) 26%,transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--lit) 60%,#fff),0 0 24px color-mix(in srgb,var(--lit) 50%,transparent)}
 .pads button:focus-visible{outline-offset:-3px}
@@ -245,6 +245,7 @@ figcaption strong{color:var(--t1);font-weight:600}
 .film.a .mv{flex:1}.film.b{flex-direction:row}.film.b .mv{flex:0 0 56%;aspect-ratio:auto;min-height:260px}.film.b .t{align-self:end}
 .film.c .mv{aspect-ratio:16/10}
 .mv video,.mv canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.key.roll{position:absolute;right:14px;bottom:14px;width:46px;height:38px;z-index:2}.key.roll svg{width:18px;height:18px}.key.roll[hidden]{display:none}
 .mv video{object-position:0 0}.mv canvas{object-position:0 0}
 
 #themes .sec{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
@@ -280,7 +281,8 @@ footer p{margin-right:auto;max-width:none;padding-block:8px}
  #say{order:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 30px;align-items:center}#say .go{grid-column:2;grid-row:1/4;margin:0}#say .foot{padding-top:12px;margin:0}
  #mix{order:2}.fad{min-height:120px}
 }
-@media(max-width:1060px){#bar nav{display:none}#tip{margin-left:auto}}
+@media(max-width:1180px){#tip{width:190px}}
+@media(max-width:1060px){#bar nav{display:none}#tip{margin-left:auto;width:clamp(190px,27vw,250px)}}
 @media(max-width:860px){
  #clock div:nth-child(n+2){display:none}
  .sec,#themes .sec,.rack,.spin,.duo{grid-template-columns:minmax(0,1fr)}
@@ -288,6 +290,7 @@ footer p{margin-right:auto;max-width:none;padding-block:8px}
  .slots{grid-template-columns:1fr 1fr}.spin figcaption{display:contents}.spin figcaption>:nth-child(n+2){order:1}.spin figcaption p:nth-child(2){margin:8px 0 -8px}
  .film,.film.a,.film.b,.film.c{grid-column:1/-1}.film.b .mv{flex-basis:50%}
 }
+@media(max-width:680px){#tip{display:none}.word{margin-right:auto}}
 @media(max-width:620px){
  :root{--gap:6px;--rh:36px;--hd:44px}
  html{scroll-padding-top:72px}
@@ -301,12 +304,14 @@ footer p{margin-right:auto;max-width:none;padding-block:8px}
  .film.b{flex-direction:column}.film.b .mv{flex:none;aspect-ratio:4/3;min-height:0}.film.b .t{align-self:auto}
  .film.a .mv{flex:none}
  /* the pads need a finger's size: the lower right part of the window, enlarged */
- .view{aspect-ratio:1.12}.view>canvas{position:absolute;width:143%;max-width:none;left:-41.5%;bottom:0;border-radius:0}
- .view .pads{left:-1.3%;width:97.6%;top:auto;bottom:0;height:49%}
+ .view{aspect-ratio:1255/1025}.view>canvas{position:absolute;width:137.05%;max-width:none;left:-36.25%;top:-12.2%;border-radius:0}
+ .view .pads{left:3.5%;width:94%;top:41.3%;height:55.8%}
  #looks{height:300px}#bank{gap:0;padding-inline:6px}#bank div{font-size:9px}
  .big{flex:1 1 auto}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition-duration:.01s!important}html{scroll-behavior:auto}.drop.fall canvas{animation:none;opacity:.15}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition-duration:.01s!important}html{scroll-behavior:auto}
+ /* what the visitor starts by hand still plays */
+ .drop.fall canvas{animation-duration:1.05s!important}.drop.back canvas{animation-duration:.5s!important}}
 </style>
 </head>
 <body>
@@ -360,7 +365,7 @@ footer p{margin-right:auto;max-width:none;padding-block:8px}
    <div class="screen" id="bank"></div>
    <p id="status" aria-live="polite" data-t="st0">Замолчит только мелодия, четыре дорожки слева.</p>
   </div>
-  <div class="fallbox"><div class="drop"><canvas class="pic" data-p="p-prism" role="img" aria-label="Prism" width="1464" height="840"></canvas></div></div>
+  <div class="fallbox"><div class="drop"><canvas class="pic" data-p="p-prism" role="img" aria-label="Prism" width="1961" height="1281"></canvas></div></div>
  </div></section>
 
  <section class="pan" id="plug"><div class="sec">
@@ -368,13 +373,13 @@ footer p{margin-right:auto;max-width:none;padding-block:8px}
    <p style="margin:0" data-t="sim">Это окна плагинов FORMA, и они играют твой бит прямо сейчас. Звук на странице считает браузер, поэтому он проще: в студии играют сами плагины.</p>
   </div>
   <div class="rack">
-   <figure><div class="win"><canvas class="pic" data-p="p-eq" role="img" aria-label="Pro EQ" width="1492" height="840"></canvas><canvas id="eq" tabindex="0" role="application" data-h="eq"></canvas></div><figcaption><strong>Pro EQ.</strong> <span data-t="eq">Тяни точку по экрану, бит меняется сразу.</span></figcaption></figure>
-   <figure><div class="win"><canvas class="pic" data-p="p-verb" role="img" aria-label="Reverb" width="1140" height="840"></canvas><button id="hall" data-h="hall"></button></div><figcaption><strong>Reverb.</strong> <span data-t="vb">Зажми картинку зала и отпусти.</span></figcaption></figure>
+   <figure><div class="win"><canvas class="pic" data-p="p-eq" role="img" aria-label="Pro EQ" width="2127" height="1200"></canvas><canvas id="eq" tabindex="0" role="application" data-h="eq"></canvas></div><figcaption><strong>Pro EQ.</strong> <span data-t="eq">Тяни точку по экрану, бит меняется сразу.</span></figcaption></figure>
+   <figure><div class="win"><canvas class="pic" data-p="p-verb" role="img" aria-label="Reverb" width="1591" height="1169"></canvas><button id="hall" data-h="hall"></button></div><figcaption><strong>Reverb.</strong> <span data-t="vb">Зажми картинку зала и отпусти.</span></figcaption></figure>
    <figure class="spin">
     <figcaption><p><strong>Spin.</strong> <span data-t="sp">Жми пады: замедление, повторы, остановка плёнки. В студии таких пресетов 310.</span></p>
      <p data-t="more">Ещё внутри студии</p><div class="slots well" id="slots"></div>
      <p data-t="vst">Твои плагины тоже работают: VST3 и VST2 на Windows, VST3 и AU на Mac.</p></figcaption>
-    <div class="view"><canvas class="pic" data-p="p-spin" role="img" aria-label="Spin" width="1334" height="840"></canvas><div class="pads" id="pads" data-h="pads"></div></div>
+    <div class="view"><canvas class="pic" data-p="p-spin" role="img" aria-label="Spin" width="1720" height="1291"></canvas><div class="pads" id="pads" data-h="pads"></div></div>
    </figure>
   </div>
  </section>
@@ -404,11 +409,11 @@ footer p{margin-right:auto;max-width:none;padding-block:8px}
  <footer class="pan"><p data-t="legal">FL Studio принадлежит Image-Line. FORMA с ними не связана.</p><a class="txt" href="https://t.me/formafeedbackbot?start=site">Telegram</a><a class="txt" href="https://discord.gg/c4Qwx4cGzj">Discord</a><a class="txt" href="https://www.tiktok.com/@forma.studio.ru">TikTok</a></footer>
 </main>
 
-<script src="data.js"></script>
-<script src="peaks.js"></script>
-<script src="flp.js"></script>
-<script src="example.js"></script>
-<script src="sound.js"></script>
-<script src="site.js"></script>
+<script src="data.js?v=b395f403"></script>
+<script src="peaks.js?v=b395f403"></script>
+<script src="flp.js?v=b395f403"></script>
+<script src="example.js?v=b395f403"></script>
+<script src="sound.js?v=b395f403"></script>
+<script src="site.js?v=b395f403"></script>
 </body>
 </html>
