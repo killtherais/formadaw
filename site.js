@@ -22,6 +22,7 @@ const T={ru:Object.fromEntries($$('[data-t]').map(e=>[e.dataset.t,e.textContent]
  fx:'Slots never run out',fx1:'As many effects per channel as you like, and even right on a clip.',
  fr:'Put a heavy track to sleep',fr1:'Freeze turns it into a recording and its plugins rest. Unfreeze brings everything back.',
  au:'Automation draws itself',au1:'Turn on recording and move a knob: the curve lands under the track.',
+ dark:'Dark',light:'Light',
  h6:'60 themes, take any of them',th:'Press one and the page changes color together with the studio. Every theme has a light look too, and you can build your own.',own:'Tracks in theme colors',
  h7:'Testers wanted',t1:'Join our Discord, press Apply to test and answer three questions: what you make music in, what computer you have and why FORMA. The author reads every application.',
  t2:'Once you are in, the bot sends you a build with your username inside. New versions arrive the same way. Make music as you normally would and tell us what gets in the way: a bug, an idea, a screenshot, a video.',
@@ -35,14 +36,14 @@ const L={ru:{load:'Загружаю дорожки…',fail:'Звук не за�
   willp:'Откроется со своими пресетами, если плагин стоит на компьютере',will:'Эффекты FL, которые переедут',lost:'Родное из FL, не переедет',none:'Родных плагинов FL, которые пришлось бы оставить, в проекте нет.',more:'и ещё',
   st1:'Плагин упал. Остальные дорожки его не заметили.',st2:'Плагин вернулся с теми же настройками.',again:'Уронить ещё раз',
   cat:['Все темы','Спокойные','Особенные'],
-  h:{n1:'Покажет, что из проекта откроется',n2:'Эквалайзер, реверб, Spin',n5:'60 тем на выбор',n4:'Цена, компьютер, файлы',stop:'Стоп, в начало',play:'Играть или остановить. Клавиша: пробел',vol:'Громкость: тяни вверх или вниз',lang:'Язык страницы',rul:'Щелчок: играть с этого такта',grid:'Щелчок: играть с этого места',
+  h:{n1:'Покажет, что из проекта откроется',n2:'Эквалайзер, реверб, Spin',n5:'60 тем на выбор',n4:'Цена, компьютер, файлы',stop:'Стоп, в начало',play:'Играть или остановить. Клавиша: пробел',vol:'Громкость: тяни вверх или вниз',lang:'Язык страницы',mode:'Тёмный или светлый вид, как в студии',rul:'Щелчок: играть с этого такта',grid:'Щелчок: играть с этого места',
    m:'Mute: заглушить дорожку',s:'Solo: оставить только её',lev:'Громкость дорожки, та же, что в микшере',pan:'Панорама: влево или вправо',fad:'Фейдер. Двойной щелчок вернёт как было',mod:'Открыть окно плагина',eq:'Тяни точку. Двойной щелчок вернёт ноль',hall:'Зажми и держи',pads:'Нажми пад, ещё раз: выключить',own:'Все дорожки в оттенках темы'}},
  en:{load:'Loading the tracks…',fail:'The sound did not load. Check your connection and press again.',on:'A real beat is playing, ten tracks of it. Mute them, move the faders, click the playlist to jump to any spot.',
   bad:'This is not an FL Studio project. It takes an .flp file.',clips:'clips',tracks:'tracks',sounds:'sounds',patterns:'patterns',notes:'notes',
   willp:'Opens with its presets, if the plugin is installed on your computer',will:'FL effects that come along',lost:'FL’s own, left behind',none:'There is nothing of FL’s own that would be left behind.',more:'and more:',
   st1:'The plugin crashed. The other tracks did not notice.',st2:'The plugin is back with the same settings.',again:'Crash it again',
   cat:['All themes','Calm','Special'],
-  h:{n1:'See what will open',n2:'EQ, Reverb, Spin',n5:'60 themes to pick from',n4:'Price, computer, files',stop:'Stop, back to the start',play:'Play or stop. Key: Space',vol:'Volume: drag up or down',lang:'Page language',rul:'Click: play from this bar',grid:'Click: play from here',
+  h:{n1:'See what will open',n2:'EQ, Reverb, Spin',n5:'60 themes to pick from',n4:'Price, computer, files',stop:'Stop, back to the start',play:'Play or stop. Key: Space',vol:'Volume: drag up or down',lang:'Page language',mode:'Dark or light, as in the studio',rul:'Click: play from this bar',grid:'Click: play from here',
    m:'Mute: silence the track',s:'Solo: hear only this one',lev:'Track level, the same as in the mixer',pan:'Pan: left or right',fad:'Fader. Double-click puts it back',mod:'Open the plugin’s window',eq:'Drag the point. Double-click: back to zero',hall:'Press and hold',pads:'Press a pad, press again to turn it off',own:'Every track in shades of the theme'}}};
 let lang='ru';
 
@@ -53,41 +54,84 @@ const unhex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const toHsv=([r,g,b])=>{r/=255;g/=255;b/=255;const M=Math.max(r,g,b),d=M-Math.min(r,g,b);const h=!d?0:M==r?60*(((g-b)/d+6)%6):M==g?60*((b-r)/d+2):60*((r-g)/d+4);return[h,M?d/M:0,M]};
 const look=([name,h,s,f,p,l,t,b])=>({name,h,s,f,p,l,t,b:[b.slice(0,3),b.slice(3,6),b.slice(6)]});
 const accentOf=t=>{let s=Math.min(1,.496*t.s),v=.965;s+=(1-s)*t.p;v+=(1-v)*t.p*.6;return hsv(t.h+.4,s,v)};
-const surfOf=(t,v,s)=>hex(hsv(t.t>=0?t.t:t.h,s*t.f,v+(1-v)*t.l));
+/* Light mode of any theme: surfaces and words swap, the backdrop turns pastel, the accent deepens (black screens and lit keys keep it bright) */
+let light=mem.get('mode')=='light';
+const surfOf=(t,v,s)=>{v+=(1-v)*t.l;return hex(hsv(t.t>=0?t.t:t.h,s*t.f*(light?.35:1),light?.97-v*.88:v))};
+const deepen=c=>{const[h,s,v]=toHsv(c);return hsv(h,s*1.3,v*.64)},pastel=c=>{const[h,s]=toHsv(c);return hsv(h,s*.36,1)};
+const blobs=t=>light?t.b.map(pastel):t.b;
+const onto=c=>.2126*c[0]+.7152*c[1]+.0722*c[2]>150?'#0c0c0e':'#fff';
 let theme=look(THEMES[0]),acc=[139,124,246],accHex='#8b7cf6',own=true,kol=[];
 /* "Tracks in theme colors": one shade per original hue */
-const themed=c=>{const[h,s0,v0]=toHsv(acc),[oh,os,ov]=toHsv(unhex(c)),k=((Math.round(oh/30)%12)+12)%12/11;return hex(hsv(h+(k-.5)*36,s0*(.55+.45*Math.max(os,.3)),Math.max(v0*(.5+.5*k),ov*.45)))};
-const setColours=()=>{kol=LANES.map(l=>own?themed(l[2]):l[2]);$$('[data-k]').forEach(e=>e.style.setProperty('--k',kol[+e.dataset.k]))};
+const themed=(c,a=acc)=>{const[h,s0,v0]=toHsv(a),[oh,os,ov]=toHsv(unhex(c)),k=((Math.round(oh/30)%12)+12)%12/11;return hex(hsv(h+(k-.5)*36,s0*(.55+.45*Math.max(os,.3)),Math.max(v0*(.5+.5*k),ov*.45)))};
+const setColours=()=>{kol=LANES.map(l=>own?themed(l[2],light?deepen(acc):acc):l[2]);$$('[data-k]').forEach(e=>{const k=+e.dataset.k,c=LANES[k][2];e.style.setProperty('--k',e.closest('.screen')?own?themed(c):c:kol[k])})};
 function setTheme(row){
  theme=look(row);acc=accentOf(theme);accHex=hex(acc);const m=(v,s)=>surfOf(theme,v,s),R=document.documentElement.style,white=k=>hex(acc.map(z=>Math.round(z*k+255*(1-k))));
- const V={lit:accHex,pale:white(.34),ink:white(.22),m066:m(.066,.26),m028:m(.028,.3),d0:m(.161,.16),d1:m(.119,.18),d2:m(.093,.2),f1:m(.235,.1),f2:m(.16,.1),track:m(.075,.2),seat:m(.07,.2),a1:m(.32,.07),a2:m(.225,.08),a3:m(.195,.08),a4:m(.255,.08),b1:theme.b[0],b2:theme.b[1],b3:theme.b[2]};
- for(const k in V)R.setProperty('--'+k,V[k]);
+ const b=blobs(theme),V={lit:accHex,acc:light?hex(deepen(acc)):accHex,onlit:onto(acc),pale:white(.34),ink:white(.22),m066:m(.066,.26),m028:m(.028,.3),b1:b[0],b2:b[1],b3:b[2]},
+  DARK={d0:m(.161,.16),d1:m(.119,.18),d2:m(.093,.2),f1:m(.235,.1),f2:m(.16,.1),track:m(.075,.2),seat:m(.07,.2),a1:m(.32,.07),a2:m(.225,.08),a3:m(.195,.08),a4:m(.255,.08)};
+ for(const k in V)R.setProperty('--'+k,V[k]);for(const k in DARK)light?R.removeProperty('--'+k):R.setProperty('--'+k,DARK[k]);
+ document.documentElement.classList.toggle('light',light);$('meta[name=theme-color]')?.setAttribute('content',V.m028);
  $$('.tc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==theme.name));
  setColours();pics();drawSong();drawFlp();drawEq();drawTip();
 }
 
-/* the studio's pictures in the theme: theme.rs `shift`, a pixel at a time */
-const plain=()=>theme.name==THEMES[0][0];
+/* The studio's pictures in the theme, as the studio itself draws them. With every picture come four masks, half its size, in one square:
+   how much of a pixel is the theme's accent, its panels' tint, its lift and its backdrop. They are measured on the studio's own recordings
+   in seven themes, so a violet track stays violet while a violet key turns. The colors only add up here: no thresholds */
+const plain=()=>theme.name==THEMES[0][0],SEAM=24;
+const hues=h=>[0,4,2].map(z=>clamp(Math.abs(((h/60+z)%6+6)%6-3)-1,0,1)),VIO=[139,124,246];
+function tints(){const t=theme,b=look(THEMES[0]).b[0],[h,s,v]=toHsv(VIO),q=Math.min(1,s*t.s),n=hues(t.t<0?t.h:t.t),o=hues(247);
+ return{a:hsv(h-247+t.h,q+(1-q)*t.p,v+(1-v)*t.p*.6).map((z,i)=>(z-VIO[i])/255),s:n.map((z,i)=>t.f*(z-1)-(o[i]-1)),l:light?[-t.l,-t.l,-t.l]:[t.l,t.l,t.l],g:light?pastel(t.b[0]).map((z,i)=>(z-pastel(b)[i])/63.75):t.b[0].map((z,i)=>(z-b[i])/38.25)}}
 let gl=null,glx=null;
-function paint(src,w,h){
+/* src: the picture; mask: its masks, or nothing when they lie in the same frame under it, as in the films; turn: its tracks follow the theme too */
+/* the tracks' own colors in the film of themes, Light mode: oh, kick, reese, Serum, clap and hh, pluck. A clip's name is black on a bright one, for the whole clip at once */
+const STRIPS=[[265,.41,.82],[257,.37,.76],[252,.34,.7],[253,.41,.7],[234,.445,.64],[245,.42,.64]];
+function paint(src,w,h,mask,turn,wide){
  if(!gl){gl=document.createElement('canvas');glx=gl.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true});if(!glx)return null;
   const g=glx,sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o},p=g.createProgram();
-  g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
-  g.attachShader(p,sh(g.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D i;uniform float h,s,f,p,l,t;
+  g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 x;varying vec2 u;void main(){u=vec2(x.x*.5+.5,.5-x.y*.5);gl_Position=vec4(x,0.,1.);}'));
+  g.attachShader(p,sh(g.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D i,m;uniform vec3 a,s,l,g;uniform vec2 e;uniform vec4 k,r,n;uniform vec3 b0,b1;
 vec3 H(vec3 c){float M=max(c.r,max(c.g,c.b)),d=M-min(c.r,min(c.g,c.b)),x=0.;if(d>0.){if(M==c.r)x=mod((c.g-c.b)/d,6.);else if(M==c.g)x=(c.b-c.r)/d+2.;else x=(c.r-c.g)/d+4.;}return vec3(x*60.,M>0.?d/M:0.,M);}
 vec3 R(vec3 c){vec3 k=clamp(abs(mod(c.x/60.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);return c.z*mix(vec3(1.),k,c.y);}
-void main(){vec3 o=texture2D(i,u).rgb,c=H(o);float v=c.z+(1.-c.z)*l;
- float in1=smoothstep(215.,228.,c.x)*(1.-smoothstep(300.,312.,c.x));
- float A=smoothstep(.26,.4,c.y)*smoothstep(.15,.25,c.z);
- float sa=min(1.,c.y*s);sa+=(1.-sa)*p;float va=c.z+(1.-c.z)*p*.6;
- vec3 hot=R(vec3(c.x-247.+h,sa,va)),cold=R(vec3(c.x-247.+(t<0.?h:t),min(1.,c.y*f),v)),rest=mix(R(vec3(c.x,c.y,v)),o,step(.3,c.y));
- gl_FragColor=vec4(mix(rest,mix(cold,hot,A),in1),1.);}`));
-  g.linkProgram(p);g.useProgram(p);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.bindAttribLocation(p,0,'a');g.vertexAttribPointer(g.getAttribLocation(p,'a'),2,g.FLOAT,false,0,0);
-  g.bindTexture(g.TEXTURE_2D,g.createTexture());for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);
-  glx.u=Object.fromEntries([...'hsfplt'].map(k=>[k,g.getUniformLocation(p,k)]))}
- if(!glx)return null;
- if(gl.width!=w||gl.height!=h){gl.width=w;gl.height=h;glx.viewport(0,0,w,h)}
- glx.texImage2D(glx.TEXTURE_2D,0,glx.RGB,glx.RGB,glx.UNSIGNED_BYTE,src);for(const k of'hsfplt')glx.uniform1f(glx.u[k],theme[k]);glx.drawArrays(glx.TRIANGLE_STRIP,0,4);return gl}
+float Q(vec2 d,float x,float y){vec2 p=(clamp(u+d,e,1.-e)+vec2(x,y))*.5;return texture2D(m,vec2(p.x,p.y*k.z+k.y)).r;}
+vec4 M(vec2 d){return vec4(Q(d,0.,0.)*1.3-.05,Q(d,1.,0.)*.24-.04,Q(d,0.,1.)*1.45-.05,Q(d,1.,1.)*.24-.04);}
+vec3 T(vec2 d){vec2 p=clamp(u+d*n.yz,0.,1.);return texture2D(i,vec2(p.x,p.y*k.x)).rgb;}
+float C(vec3 c){return c.b-(c.r+c.g)*.5;}
+float P(vec3 c){return smoothstep(.2,.3,C(c))*smoothstep(.8,.9,c.b)*smoothstep(0.,.03,c.r-c.g);}
+float S(vec3 c){float v=max(c.r,max(c.g,c.b));return smoothstep(.22,.3,(v-min(c.r,min(c.g,c.b)))/(v+1e-6))*smoothstep(.4,.5,v)*(1.-smoothstep(.88,.93,v))*step(c.r,c.b);}
+float E(vec3 a,vec3 b){vec3 d=abs(a-b);return max(d.r,max(d.g,d.b));}
+/* white ink on a lit plate, in Light mode: a plate on both sides of the pixel and one above or under it (so not the gap between two meters) */
+float Y(vec3 o,float v){float b=0.,h=0.,e=0.,f=0.,p=1.,q=1.;for(int j=0;j<4;j++){float d=j==0?4.:j==1?9.:j==2?16.:28.;vec3 A=T(vec2(0.,d)),B=T(vec2(0.,-d));float x=P(A),y=P(B),w=min(x,y);f=max(f,max(x,y));
+ if(j<3){if(w>b){b=w;q=min(C(A),C(B));}A=T(vec2(d,0.));B=T(vec2(-d,0.));x=P(A);y=P(B);w=min(x,y);e=max(e,max(x,y));if(w>h){h=w;p=min(C(A),C(B));}}}
+ h=min(h,f);b=min(b,e);return max(h,b)*clamp((.94-C(o)/(h>=b?p:q))/.86,0.,1.)*smoothstep(.9,.95,v);}
+/* white ink on a track's own strip of color: how much, and that color */
+vec4 Z(vec3 o){float x=0.,y=0.,z=0.,w=0.,n=1e-6,m=min(o.r,min(o.g,o.b));vec3 c=vec3(0.);
+ for(int j=0;j<5;j++){float d=j==0?3.:j==1?5.:j==2?8.:j==3?12.:16.;vec3 A=T(vec2(d,0.)),B=T(vec2(-d,0.));float p=S(A),q=S(B);x=max(x,p);y=max(y,q);p*=pow(3.*(max(A.r,max(A.g,A.b))-min(A.r,min(A.g,A.b)))+1e-4,12.);q*=pow(3.*(max(B.r,max(B.g,B.b))-min(B.r,min(B.g,B.b)))+1e-4,12.);n+=p+q;c+=A*p+B*q;}
+ if(max(x,y)<.01)return vec4(0.);
+ for(int j=0;j<25;j++){float d=float(j);vec3 A=T(vec2(mod(d,5.)-2.,floor(d/5.)-2.));m=max(m,min(A.r,min(A.g,A.b)));}
+ if(m<.79)return vec4(0.);
+ for(int j=0;j<4;j++){float d=4.+3.*float(j);z=max(z,S(T(vec2(0.,d))));w=max(w,S(T(vec2(0.,-d))));}
+ c/=n;vec3 k=1.-c;float t=dot(o-c,k)/(dot(k,k)+1e-6);
+ return vec4(min(w,max(min(x,y),min(z,max(x,y))))*smoothstep(.79,.83,m)*(1.-smoothstep(.1,.2,E(o,c+t*k)))*clamp((t-.05)/.9,0.,1.),c);}
+/* the studio's own color for a color of the picture here, by the masks */
+vec3 X(vec3 o,vec4 q){vec3 c=H(o),x=(max(0.,C(o))+.02)/.449*a;
+ if(r.x>1.5)x=R(vec3(c.x-247.+r.y,min(1.,c.y*r.z),min(1.,c.z*r.w)))-o;
+ else if(r.x>.5){float d=min(1.,2.6*c.y*c.z),y=min(1.,c.y*r.z);x=R(vec3(c.x-247.+r.y,y+(1.-y)*r.w*d,c.z+(1.-c.z)*r.w*.6*d))-o;}
+ return clamp(o+q.x*x+q.y*s+q.z*(k.w>.5?c.z+.02:1.02-c.z)*l+q.w*g,0.,1.);}
+void main(){vec3 o=texture2D(i,vec2(u.x,u.y*k.x)).rgb,K=vec3(.047,.047,.055);vec4 q=M(vec2(0.));vec3 f=X(o,q);float v=max(o.r,max(o.g,o.b));
+ if(n.x>.5&&v>.9&&q.x>.5)f=mix(f,K,Y(o,v));
+ if(r.x>1.5&&q.x>.8){vec4 z=Z(o);if(z.x>0.){vec3 c=H(z.yzw);float d=c.z*100.+c.x;f=mix(X(z.yzw,q),(d>340.?b0.x:d>328.?b0.y:d>316.?c.y<.375?b0.z:b1.x:c.x<240.?b1.y:b1.z)>.5?K:vec3(1.),z.x);}}
+ gl_FragColor=vec4(f,1.);}`));
+  g.bindAttribLocation(p,0,'x');g.linkProgram(p);g.useProgram(p);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+  for(const n of[1,0]){g.activeTexture(g.TEXTURE0+n);g.bindTexture(g.TEXTURE_2D,g.createTexture());for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v)}
+  glx.u=Object.fromEntries([...'aslgkerimn','b0','b1'].map(k=>[k,g.getUniformLocation(p,k)]));g.uniform1i(glx.u.i,0)}
+ const g=glx;if(!g)return null;
+ if(gl.width!=w||gl.height!=h){gl.width=w;gl.height=h;g.viewport(0,0,w,h)}
+ const put=(n,x)=>{g.activeTexture(g.TEXTURE0+n);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,x)},all=2*h+SEAM,t=tints();
+ if(mask)put(1,mask);put(0,src);g.uniform1i(g.u.m,mask?1:0);
+ for(const n of'aslg')g.uniform3fv(g.u[n],t[n]);g.uniform4f(g.u.k,mask?1:h/all,mask?0:(h+SEAM)/all,mask?1:h/all,light?1:0);
+ g.uniform2f(g.u.e,1/(mask?mask.naturalWidth:w),1/(mask?mask.naturalHeight:h));const d=toHsv(deepen(VIO)),e=toHsv(deepen(acc)),x=e[1]/d[1],y=e[2]/d[2];g.uniform4f(g.u.r,turn?light?2:1:0,theme.h,turn&&light?x:theme.s,turn&&light?y:theme.p);
+ if(turn&&light){const b=STRIPS.map(([H,S,V])=>{const c=hsv(H-247+theme.h,S*x,V*y);return .2126*c[0]+.7152*c[1]+.0722*c[2]>152?1:0});g.uniform3f(g.u.b0,b[0],b[1],b[2]);g.uniform3f(g.u.b1,b[3],b[4],b[5])}
+ g.uniform4f(g.u.n,light&&onto(acc)!='#fff'?1:0,1/(wide||w),w/h/(wide||w),0);g.drawArrays(g.TRIANGLE_STRIP,0,4);return gl}
 const IMG={};
 /* a picture at the screen's own pixels: browsers shrink softly, Lanczos keeps the small words crisp */
 let lz=null;
@@ -110,12 +154,16 @@ function shrink(im,w,h){
  if(lz&&w<W){const x=lz.x;x.canvas.width=w;x.canvas.height=h;x.viewport(0,0,w,h);x.texImage2D(x.TEXTURE_2D,0,x.RGB,x.RGB,x.UNSIGNED_BYTE,im);x.uniform2f(lz.n,W,H);x.uniform1f(lz.k,W/w);x.drawArrays(x.TRIANGLE_STRIP,0,4);
   if(!x.isContextLost()){g.drawImage(x.canvas,0,0);return c}}
  g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);return c}
-function pics(){$$('canvas.pic').forEach(c=>{const im=IMG[c.dataset.p];if(!im?.ok)return;const W=im.naturalWidth,H=im.naturalHeight,w=Math.min(W,Math.round((c.clientWidth||W)*Math.min(3,devicePixelRatio||1))),h=Math.round(H*w/W);
-  if(im.at?.width!=w)im.at=shrink(im,w,h);c.style.aspectRatio=W/H;c.width=w;c.height=h;c.getContext('2d').drawImage(plain()?im.at:paint(im.at,w,h)||im.at,0,0)});
- $$('video[data-v]').forEach(v=>{let c=$('canvas',v.parentElement);if(plain()){if(c)c.hidden=true;return}if(!c){c=document.createElement('canvas');c.setAttribute('aria-hidden','true');v.after(c)}c.hidden=false;tintFilm(v)})}
-function tintFilm(v){const c=$('canvas',v.parentElement);if(!c||c.hidden)return;const src=v.readyState>1?v:IMG[v.dataset.v]?.ok&&IMG[v.dataset.v];if(!src)return;
- const w=v.videoWidth||src.naturalWidth,h=v.videoHeight||src.naturalHeight;if(!w)return;const o=paint(src,w,h);if(!o)return;if(c.width!=w||c.height!=h){c.width=w;c.height=h}c.getContext('2d').drawImage(o,0,0)}
-const load=n=>IMG[n]??=Object.assign(new Image(),{onload(){this.ok=true;pics()},src:`m/${n}.webp?v=b395f403`});
+/* the windows were shot in both modes, the film of themes also with the tracks in their own colors */
+const named=n=>(n=='t-default'&&!own?'t-own':n)+(light?'-l':'');
+function pics(){$$('canvas.pic').forEach(c=>{const n=named(c.dataset.p),im=IMG[n],mk=IMG[n+'-m'];if(!im?.ok)return;const W=im.naturalWidth,H=im.naturalHeight,w=Math.min(W,Math.round((c.clientWidth||W)*Math.min(3,devicePixelRatio||1))),h=Math.round(H*w/W);
+  if(im.at?.width!=w)im.at=shrink(im,w,h);c.style.aspectRatio=W/H;c.width=w;c.height=h;c.getContext('2d').drawImage(!plain()&&mk?.ok&&paint(im.at,w,h,mk,0,W)||im.at,0,0)});
+ $$('video[data-v]').forEach(tintFilm)}
+/* a film, or its cover until it runs: the picture on top, its masks under it; the page only ever shows the canvas over it */
+function tintFilm(v){const im=IMG[named(v.dataset.v)],src=v.readyState>1&&v.f==named(v.dataset.v)?v:im?.ok&&im,w=src&&(src.videoWidth||src.naturalWidth);if(!w)return;
+ let c=$('canvas',v.parentElement);if(!c){c=document.createElement('canvas');c.setAttribute('aria-hidden','true');v.after(c)}
+ const h=((src.videoHeight||src.naturalHeight)-SEAM)/2,o=!plain()&&paint(src,w,h,null,own&&v.dataset.v=='t-default')||src;if(c.width!=w||c.height!=h){c.width=w;c.height=h}c.getContext('2d').drawImage(o,0,0,w,h,0,0,w,h)}
+const load=n=>IMG[n]??=Object.assign(new Image(),{onload(){this.ok=true;pics()},src:`m/${n}.webp?v=0587d225`});
 
 /* ================= the studio: ten tracks and a mixer ================= */
 const dbAt=[[0,6],[.19,0],[.34,-6],[.49,-12],[.71,-24],[.94,-48],[1,-90]];
@@ -187,13 +235,13 @@ const ease=p=>p<.5?4*p*p*p:1-(-2*p+2)**3/2;
 const alpha=(h,a)=>`rgba(${unhex(h)},${a})`;
 function clipBox(g,x,y,w,h,R,k,hot,head){
  g.beginPath();g.roundRect(x,y,w,h,R);g.fillStyle=alpha(k,hot);g.fill();
- if(head){g.save();g.clip();g.fillStyle=alpha(k,head[1]);g.fillRect(x,y,w,head[0]);g.restore()}
+ if(head){g.save();g.clip();g.fillStyle=head[2]||alpha(k,head[1]);g.fillRect(x,y,w,head[0]);g.restore()}
  g.beginPath();g.roundRect(x+.5,y+.5,Math.max(0,w-1),h-1,R);g.strokeStyle=alpha(k,.34);g.lineWidth=1;g.stroke()}
 function drawSong(){
  W=cv.clientWidth;H=cv.clientHeight;if(!W)return;fitCanvas(cv);cx.clearRect(0,0,W,H);
  const h=H/10,p=S.pos(),head=h>33?Math.min(17,h*.38):Math.max(8,h*.3),grid=ease(morph);
- for(let r=0;r<10;r+=2){cx.fillStyle='rgba(255,255,255,.022)';cx.fillRect(0,r*h,W,h)}
- for(let i=0;i<64;i++){const bar=i%4==0;if(!bar&&W<700)continue;cx.fillStyle=`rgba(255,255,255,${bar?(i%16?.075:.12):.03})`;cx.fillRect(Math.round(i/64*W),0,1,H)}
+ for(let r=0;r<10;r+=2){cx.fillStyle=`rgba(255,255,255,${light?.3:.022})`;cx.fillRect(0,r*h,W,h)}
+ for(let i=0;i<64;i++){const bar=i%4==0;if(!bar&&W<700)continue;cx.fillStyle=light?`rgba(36,30,60,${bar?(i%16?.13:.2):.045})`:`rgba(255,255,255,${bar?(i%16?.075:.12):.03})`;cx.fillRect(Math.round(i/64*W),0,1,H)}
  const solo=S.solo.some(x=>x);
  RUNS.forEach((runs,r)=>{
   const e=ease(clamp(morph*1.27-r*.03,0,1)),c=kol[r]||LANES[r][2],y=r*h+1,hh=h-2,off=S.mute[r]||(solo&&!S.solo[r])||(S.dead&&r<4),lv=S.on&&!off?level(r,p):0;
@@ -201,8 +249,10 @@ function drawSong(){
    const x0=a[0]+(b[0]-a[0])*e,x1=a[1]+(b[1]-a[1])*e,X=Math.round(x0*W)+(e>.98&&!b[2]?0:.5),w=Math.max(2,x1*W-X-(e>.98&&!b[3]?0:1.5)),now=S.on&&p>=b[0]&&p<b[1];
    const R=e>.98?[b[2]?5:0,b[3]?5:0,b[3]?5:0,b[2]?5:0]:5;
    cx.globalAlpha=off?.34:1;
-   clipBox(cx,X,y,w,hh,R,c,.42-.17*e+(now?.07+.1*lv:0),[head,.78-.28*e+(now?.12:0)]);
-   if(b[2]&&e>.5&&w>50&&head>11){cx.save();cx.beginPath();cx.rect(X,y,w-4,head);cx.clip();cx.globalAlpha*=(e-.5)*2;cx.fillStyle='#fff';cx.font='400 11px Inter,"Segoe UI",sans-serif';cx.textBaseline='middle';cx.fillText(LANES[r][1],X+6,y+head/2+.5);cx.restore()}
+   // (Light: the name lies on the lane's own color a little whiter, its notes on a wash of it.)
+   const c3=light&&unhex(c),top3=light&&c3.map(z=>Math.round(z+(255-z)*(Math.max(...c3)<180?.26:.13)+(now?8:0)));
+   clipBox(cx,X,y,w,hh,R,c,light?.2+(now?.06+.14*lv:0):.42-.17*e+(now?.07+.1*lv:0),[head,.78-.28*e+(now?.12:0),light&&`rgb(${top3})`]);
+   if(b[2]&&e>.5&&w>50&&head>11){cx.save();cx.beginPath();cx.rect(X,y,w-4,head);cx.clip();cx.globalAlpha*=(e-.5)*2;cx.fillStyle=light?onto(top3):'#fff';cx.font='400 11px Inter,"Segoe UI",sans-serif';cx.textBaseline='middle';cx.fillText(LANES[r][1],X+6,y+head/2+.5);cx.restore()}
    // its notes, as the studio draws them
    const[lo,hi]=SPAN[r],top=y+head+3,bh=hh-head-6,s0=b[0]*256,s1=b[1]*256,u=w/(s1-s0);cx.fillStyle=alpha(c,.92);
    if(bh>4)for(let q=Math.floor(s0/64);q*64<s1;q++)for(const[st,ln,key]of NOTES[r]){const t=q*64+st;if(t<s0-.01||t>=s1-.2)continue;const nx=X+(t-s0)*u;
@@ -336,27 +386,34 @@ const pads=()=>$$('#pads button').forEach((b,i)=>b.setAttribute('aria-pressed',S
 $$('#pads button').forEach((b,i)=>b.onclick=()=>start().then(()=>{S.setPad(S.pad==i?0:i);pads();lamps()}).catch(()=>{}));
 
 /* ---- sixty themes ---- */
-const card=r=>{const t=look(r);return`<button class="tc" data-n="${t.name}" aria-pressed="false" style="--x0:${surfOf(t,.09,.26)};--x1:${t.b[0]};--x3:${t.b[2]};--xa:${hex(accentOf(t))}"><i></i>${t.name}</button>`};
+const card=r=>{const t=look(r),b=blobs(t),a=accentOf(t);return`<button class="tc" data-n="${t.name}" aria-pressed="false" style="--x0:${surfOf(t,.09,.26)};--x1:${b[0]};--x3:${b[2]};--xa:${hex(light?deepen(a):a)}"><i></i>${t.name}</button>`};
 function listLooks(){const sp=THEMES.filter(t=>KIND.special.includes(t[0])),ca=THEMES.filter(t=>KIND.calm.includes(t[0])),re=THEMES.filter(t=>!sp.includes(t)&&!ca.includes(t)),y=$('#looks').scrollTop;
  $('#looks').innerHTML=[re,ca,sp].map((a,i)=>`<h3>${L[lang].cat[i]}</h3><div>${a.map(card).join('')}</div>`).join('');$('#looks').scrollTop=y;$$('.tc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==theme.name))}
 $('#looks').onclick=e=>{const b=e.target.closest('.tc');if(b)setTheme(THEMES.find(t=>t[0]==b.dataset.n))};
-$('#own').onclick=()=>{own=!own;$('#own').setAttribute('aria-pressed',own);setColours();drawSong();drawFlp()};
+/* Dark | Light, for whatever theme is on */
+function setMode(on){light=on;mem.set('mode',on?'light':'dark');mode();listLooks();vids.forEach(source);wanted.forEach(bring);setTheme(THEMES.find(t=>t[0]==theme.name))}
+const SUN='M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6zM12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.35 5.35l1.4 1.4M17.25 17.25l1.4 1.4M5.35 18.65l1.4-1.4M17.25 6.75l1.4-1.4',MOON='M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z';
+const mode=()=>{$('#md-d').setAttribute('aria-pressed',!light);$('#md-l').setAttribute('aria-pressed',light);$('#sun path').setAttribute('d',light?MOON:SUN);$('#sun').setAttribute('aria-label',T[lang][light?'dark':'light'])};
+$('#md-d').onclick=()=>light&&setMode(false);$('#md-l').onclick=()=>light||setMode(true);$('#sun').onclick=()=>setMode(!light);
+$('#own').onclick=()=>{own=!own;$('#own').setAttribute('aria-pressed',own);setColours();drawSong();drawFlp();const v=$('#now video');load(named(v.dataset.v));source(v);tintFilm(v)};
 
 /* ---- films play while they are on screen ---- */
-const vids=$$('video[data-v]'),roll=v=>{if(v.paused){v.run=0;return}if(!plain())tintFilm(v);v.requestVideoFrameCallback?v.requestVideoFrameCallback(()=>roll(v)):requestAnimationFrame(()=>roll(v))};
-vids.forEach(v=>{v.poster=`m/${v.dataset.v}.webp?v=b395f403`;v.src=`m/${v.dataset.v}.mp4?v=b395f403`;v.onplaying=()=>{if(!v.run){v.run=1;roll(v)}};v.onloadeddata=()=>!plain()&&tintFilm(v)});
+const vids=$$('video[data-v]'),roll=v=>{if(v.paused){v.run=0;return}tintFilm(v);v.requestVideoFrameCallback?v.requestVideoFrameCallback(()=>roll(v)):requestAnimationFrame(()=>roll(v))};
+const source=v=>{const on=!v.paused,f=named(v.dataset.v),t=v.currentTime;if(v.f==f)return;v.f=f;v.onloadedmetadata=()=>{if(t)v.currentTime=t};v.src=`m/${f}.mp4?v=0587d225`;if(on)v.play().catch(()=>{})};
+vids.forEach(v=>{source(v);v.onplaying=()=>{if(!v.run){v.run=1;roll(v)}};v.onloadeddata=()=>tintFilm(v)});
 const films=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&!calm?e.target.play().catch(()=>{}):e.target.pause()),{threshold:.2});vids.forEach(v=>films.observe(v));
 /* with the system's animations off nothing starts by itself: each film gets a play key */
 if(calm)vids.forEach(v=>{const b=document.createElement('button'),box=v.parentElement;b.className='key on roll';b.setAttribute('aria-label','Play');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.8v14.4a.9.9 0 0 0 1.4.8l11-7.2a.9.9 0 0 0 0-1.6l-11-7.2A.9.9 0 0 0 7 4.8z"/></svg>';box.append(b);
  b.onclick=()=>v.play().catch(()=>{});v.addEventListener('play',()=>b.hidden=true);v.addEventListener('pause',()=>b.hidden=false);box.addEventListener('click',e=>{if(!b.contains(e.target)&&!v.paused)v.pause()})});
-const near=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){near.unobserve(e.target);load(e.target.dataset.p||e.target.dataset.v)}}),{rootMargin:'900px'});$$('canvas.pic,video[data-v]').forEach(c=>near.observe(c));
+const wanted=new Set(),bring=e=>{const n=named(e.dataset.p||e.dataset.v);load(n);if(e.dataset.p)load(n+'-m')};
+const near=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){near.unobserve(e.target);wanted.add(e.target);bring(e.target)}}),{rootMargin:'900px'});$$('canvas.pic,video[data-v]').forEach(c=>near.observe(c));
 
 /* ---- language, sizes ---- */
 function setLang(l){
  lang=l;document.documentElement.lang=l;$$('[data-t]').forEach(e=>e.textContent=T[l][e.dataset.t]);$('#l-ru').setAttribute('aria-pressed',l=='ru');$('#l-en').setAttribute('aria-pressed',l=='en');
  $$('[data-go]').forEach(e=>e.innerHTML=l=='ru'?`<a class="key on big" href="${TG}">Заявка в Telegram</a><a class="txt" href="${DC}">Discord, на английском</a>`:`<a class="key on big" href="${DC}">Apply on Discord</a><a class="txt" href="${TG}">Telegram, in Russian</a>`);
  $('#qa').innerHTML=QA[l].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
- hall.setAttribute('aria-label',L[l].h.hall);eq.setAttribute('aria-label',L[l].h.eq);$('#pick').setAttribute('aria-label',T[l].pick);listLooks();state();tellFlp();
+ hall.setAttribute('aria-label',L[l].h.hall);eq.setAttribute('aria-label',L[l].h.eq);$('#pick').setAttribute('aria-label',T[l].pick);mode();listLooks();state();tellFlp();
 }
 $('#l-ru').onclick=()=>{setLang('ru');mem.set('lang','ru')};$('#l-en').onclick=()=>{setLang('en');mem.set('lang','en')};
 proj={...EXAMPLE,name:'beat 156.flp'};$('#ex').hidden=true;
