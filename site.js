@@ -86,7 +86,7 @@ let gl=null,glx=null;
 /* the tracks' own colors in the film of themes, Light mode: oh, kick, reese, Serum, clap and hh, pluck. A clip's name is black on a bright one, for the whole clip at once */
 const STRIPS=[[265,.41,.82],[257,.37,.76],[252,.34,.7],[253,.41,.7],[234,.445,.64],[245,.42,.64]];
 function paint(src,w,h,mask,turn,wide){
- if(!gl){gl=document.createElement('canvas');glx=gl.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true});if(!glx)return null;
+ if(!gl){gl=document.createElement('canvas');glx=gl.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true});if(!glx)return null;glx.t=new Map();gl.addEventListener('webglcontextlost',()=>{gl=glx=null;setTimeout(pics)});
   const g=glx,sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o},p=g.createProgram();
   g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 x;varying vec2 u;void main(){u=vec2(x.x*.5+.5,.5-x.y*.5);gl_Position=vec4(x,0.,1.);}'));
   g.attachShader(p,sh(g.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D i,m;uniform vec3 a,s,l,g;uniform vec2 e;uniform vec4 k,r,n;uniform vec3 b0,b1;
@@ -122,17 +122,22 @@ void main(){vec3 o=texture2D(i,vec2(u.x,u.y*k.x)).rgb,K=vec3(.047,.047,.055);vec
  if(r.x>1.5&&q.x>.8){vec4 z=Z(o);if(z.x>0.){vec3 c=H(z.yzw);float d=c.z*100.+c.x;f=mix(X(z.yzw,q),(d>340.?b0.x:d>328.?b0.y:d>316.?c.y<.375?b0.z:b1.x:c.x<240.?b1.y:b1.z)>.5?K:vec3(1.),z.x);}}
  gl_FragColor=vec4(f,1.);}`));
   g.bindAttribLocation(p,0,'x');g.linkProgram(p);g.useProgram(p);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
-  for(const n of[1,0]){g.activeTexture(g.TEXTURE0+n);g.bindTexture(g.TEXTURE_2D,g.createTexture());for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v)}
+  g.tex=()=>{g.bindTexture(g.TEXTURE_2D,g.createTexture());for(const[k,v]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);return g.getParameter(g.TEXTURE_BINDING_2D)};g.film=g.tex();
   glx.u=Object.fromEntries([...'aslgkerimn','b0','b1'].map(k=>[k,g.getUniformLocation(p,k)]));g.uniform1i(glx.u.i,0)}
  const g=glx;if(!g)return null;
  if(gl.width!=w||gl.height!=h){gl.width=w;gl.height=h;g.viewport(0,0,w,h)}
- const put=(n,x)=>{g.activeTexture(g.TEXTURE0+n);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,x)},all=2*h+SEAM,t=tints();
+ /* a film's frame goes over each time, a picture once */
+ const put=(n,x)=>{g.activeTexture(g.TEXTURE0+n);const t=x.n?g.t.get(x):g.film;if(t)g.bindTexture(g.TEXTURE_2D,t);else g.t.set(x,g.tex());if(!x.n||!t)g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,x.n?x.at:x)},all=2*h+SEAM,t=tints();
  if(mask)put(1,mask);put(0,src);g.uniform1i(g.u.m,mask?1:0);
  for(const n of'aslg')g.uniform3fv(g.u[n],t[n]);g.uniform4f(g.u.k,mask?1:h/all,mask?0:(h+SEAM)/all,mask?1:h/all,light?1:0);
- g.uniform2f(g.u.e,1/(mask?mask.naturalWidth:w),1/(mask?mask.naturalHeight:h));const d=toHsv(deepen(VIO)),e=toHsv(deepen(acc)),x=e[1]/d[1],y=e[2]/d[2];g.uniform4f(g.u.r,turn?light?2:1:0,theme.h,turn&&light?x:theme.s,turn&&light?y:theme.p);
+ g.uniform2f(g.u.e,1/(mask?mask.at.width:w),1/(mask?mask.at.height:h));const d=toHsv(deepen(VIO)),e=toHsv(deepen(acc)),x=e[1]/d[1],y=e[2]/d[2];g.uniform4f(g.u.r,turn?light?2:1:0,theme.h,turn&&light?x:theme.s,turn&&light?y:theme.p);
  if(turn&&light){const b=STRIPS.map(([H,S,V])=>{const c=hsv(H-247+theme.h,S*x,V*y);return .2126*c[0]+.7152*c[1]+.0722*c[2]>152?1:0});g.uniform3f(g.u.b0,b[0],b[1],b[2]);g.uniform3f(g.u.b1,b[3],b[4],b[5])}
  g.uniform4f(g.u.n,light&&onto(acc)!='#fff'?1:0,1/(wide||w),w/h/(wide||w),0);g.drawArrays(g.TRIANGLE_STRIP,0,4);return gl}
-const IMG={};
+/* a file of the page: fetched and unpacked away from the page's own thread. at: what it is drawn from (a picture shrunk to the screen, its masks, a film's cover) */
+const IMG={},load=n=>IMG[n]??={n};
+const bits=async e=>{const u=`m/${e.n}.webp?v=b7d3a1b5`;try{e.file??=await(await fetch(u)).blob();return await createImageBitmap(e.file,{colorSpaceConversion:'none',premultiplyAlpha:'none'})}catch{const i=new Image();i.src=u;await i.decode();return i}};
+const open1=e=>e.busy??=bits(e).then(b=>{e.at=b;e.ok=true},()=>{e.bad=true}).finally(()=>e.busy=null);
+const onCard=e=>glx?.t.has(e),drop=e=>{if(!e)return;if(onCard(e)){glx.deleteTexture(glx.t.get(e));glx.t.delete(e)}e.at?.close?.();e.at=null};
 /* a picture at the screen's own pixels: browsers shrink softly, Lanczos keeps the small words crisp */
 let lz=null;
 function lanczos(){
@@ -150,20 +155,32 @@ void main(){vec2 p=u*n-.5,b=floor(p);vec3 s=vec3(0.);float t=0.;
  for(const[a,b]of[[x.TEXTURE_MIN_FILTER,x.NEAREST],[x.TEXTURE_MAG_FILTER,x.NEAREST],[x.TEXTURE_WRAP_S,x.CLAMP_TO_EDGE],[x.TEXTURE_WRAP_T,x.CLAMP_TO_EDGE]])x.texParameteri(x.TEXTURE_2D,a,b);
  return{x,n:x.getUniformLocation(p,'n'),k:x.getUniformLocation(p,'k')}}
 function shrink(im,w,h){
- const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas'),g=c.getContext('2d');c.width=w;c.height=h;lz??=lanczos();
+ const W=im.width,H=im.height,c=document.createElement('canvas'),g=c.getContext('2d');c.width=w;c.height=h;lz??=lanczos();
  if(lz&&w<W){const x=lz.x;x.canvas.width=w;x.canvas.height=h;x.viewport(0,0,w,h);x.texImage2D(x.TEXTURE_2D,0,x.RGB,x.RGB,x.UNSIGNED_BYTE,im);x.uniform2f(lz.n,W,H);x.uniform1f(lz.k,W/w);x.drawArrays(x.TRIANGLE_STRIP,0,4);
   if(!x.isContextLost()){g.drawImage(x.canvas,0,0);return c}}
  g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);return c}
 /* the windows were shot in both modes, the film of themes also with the tracks in their own colors */
 const named=n=>(n=='t-default'&&!own?'t-own':n)+(light?'-l':'');
-function pics(){$$('canvas.pic').forEach(c=>{const n=named(c.dataset.p),im=IMG[n],mk=IMG[n+'-m'];if(!im?.ok)return;const W=im.naturalWidth,H=im.naturalHeight,w=Math.min(W,Math.round((c.clientWidth||W)*Math.min(3,devicePixelRatio||1))),h=Math.round(H*w/W);
-  if(im.at?.width!=w)im.at=shrink(im,w,h);c.style.aspectRatio=W/H;c.width=w;c.height=h;c.getContext('2d').drawImage(!plain()&&mk?.ok&&paint(im.at,w,h,mk,0,W)||im.at,0,0)});
- $$('video[data-v]').forEach(tintFilm)}
+const fit=(c,W)=>Math.min(W,Math.round((c.clientWidth||W)*Math.min(3,devicePixelRatio||1)));
+/* a plugin's window: made ready once for this screen, then every theme is one pass over it */
+async function make(c,e,m){if(e.busy||e.bad)return;e.busy=true;
+ try{const[b]=await Promise.all([bits(e),m.at||m.bad||open1(m)]),w=fit(c,b.width);e.W=b.width;e.H=b.height;if(e.at?.width!=w){drop(e);e.at=shrink(b,w,Math.round(e.H*w/e.W))}b.close?.();e.ok=true}catch{e.bad=true}
+ e.busy=null;if(e.ok&&named(c.dataset.p)==e.n)still(c)}
+function still(c){const n=named(c.dataset.p),e=load(n),m=load(n+'-m');if(!e.at||fit(c,e.W)!=e.at.width)make(c,e,m);if(!e.at)return;
+ const w=e.at.width,h=e.at.height;c.style.aspectRatio=e.W/e.H;if(c.width!=w||c.height!=h){c.width=w;c.height=h}c.getContext('2d').drawImage(!plain()&&m.at&&paint(e,w,h,m,0,e.W)||e.at,0,0)}
 /* a film, or its cover until it runs: the picture on top, its masks under it; the page only ever shows the canvas over it */
-function tintFilm(v){const im=IMG[named(v.dataset.v)],src=v.readyState>1&&v.f==named(v.dataset.v)?v:im?.ok&&im,w=src&&(src.videoWidth||src.naturalWidth);if(!w)return;
+function tintFilm(v){const n=named(v.dataset.v),e=load(n),run=v.readyState>1&&v.f==n;
+ if(!run&&!e.at&&!onCard(e)){if(!e.bad)open1(e).then(()=>e.ok&&nearby.has(v)&&named(v.dataset.v)==n&&tintFilm(v));return}
+ if(!run&&e.at){e.W=e.at.width;e.H=e.at.height}
+ const w=run?v.videoWidth:e.W,h=((run?v.videoHeight:e.H)-SEAM)/2;
  let c=$('canvas',v.parentElement);if(!c){c=document.createElement('canvas');c.setAttribute('aria-hidden','true');v.after(c)}
- const h=((src.videoHeight||src.naturalHeight)-SEAM)/2,o=!plain()&&paint(src,w,h,null,own&&v.dataset.v=='t-default')||src;if(c.width!=w||c.height!=h){c.width=w;c.height=h}c.getContext('2d').drawImage(o,0,0,w,h,0,0,w,h)}
-const load=n=>IMG[n]??=Object.assign(new Image(),{onload(){this.ok=true;pics()},src:`m/${n}.webp?v=0587d225`});
+ const o=(!plain()||!run&&!e.at)&&paint(run?v:e,w,h,null,own&&v.dataset.v=='t-default');if(c.width!=w||c.height!=h){c.width=w;c.height=h}
+ const g=c.getContext('2d');if(o)g.drawImage(o,0,0);else if(run||e.at)g.drawImage(run?v:e.at,0,0,w,h,0,0,w,h);
+ if(v.cover&&(run||v.cover!=e))drop(v.cover);v.cover=run?null:e;if(o&&!run&&e.at){e.at.close?.();e.at=null}}
+/* a theme repaints what is on the screen at once, what is near it in the next frames, and the rest when it comes near */
+const nearby=new Set(),queue=new Set(),draw=e=>e.dataset.p?still(e):(source(e),tintFilm(e));
+const step=()=>{const e=[...queue].find(seen)||[...queue][0];if(!e)return;queue.delete(e);if(nearby.has(e))draw(e);if(queue.size)requestAnimationFrame(step)},later=e=>{if(!queue.size)requestAnimationFrame(step);queue.add(e)};
+function pics(){const on=[...nearby].filter(seen);nearby.forEach(e=>on.includes(e)||later(e));on.forEach(e=>{queue.delete(e);draw(e)})}
 
 /* ================= the studio: ten tracks and a mixer ================= */
 const dbAt=[[0,6],[.19,0],[.34,-6],[.49,-12],[.71,-24],[.94,-48],[1,-90]];
@@ -391,22 +408,24 @@ function listLooks(){const sp=THEMES.filter(t=>KIND.special.includes(t[0])),ca=T
  $('#looks').innerHTML=[re,ca,sp].map((a,i)=>`<h3>${L[lang].cat[i]}</h3><div>${a.map(card).join('')}</div>`).join('');$('#looks').scrollTop=y;$$('.tc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==theme.name))}
 $('#looks').onclick=e=>{const b=e.target.closest('.tc');if(b)setTheme(THEMES.find(t=>t[0]==b.dataset.n))};
 /* Dark | Light, for whatever theme is on */
-function setMode(on){light=on;mem.set('mode',on?'light':'dark');mode();listLooks();vids.forEach(source);wanted.forEach(bring);setTheme(THEMES.find(t=>t[0]==theme.name))}
+function setMode(on){light=on;mem.set('mode',on?'light':'dark');mode();listLooks();setTheme(THEMES.find(t=>t[0]==theme.name))}
 const SUN='M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6zM12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.35 5.35l1.4 1.4M17.25 17.25l1.4 1.4M5.35 18.65l1.4-1.4M17.25 6.75l1.4-1.4',MOON='M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z';
 const mode=()=>{$('#md-d').setAttribute('aria-pressed',!light);$('#md-l').setAttribute('aria-pressed',light);$('#sun path').setAttribute('d',light?MOON:SUN);$('#sun').setAttribute('aria-label',T[lang][light?'dark':'light'])};
 $('#md-d').onclick=()=>light&&setMode(false);$('#md-l').onclick=()=>light||setMode(true);$('#sun').onclick=()=>setMode(!light);
-$('#own').onclick=()=>{own=!own;$('#own').setAttribute('aria-pressed',own);setColours();drawSong();drawFlp();const v=$('#now video');load(named(v.dataset.v));source(v);tintFilm(v)};
+$('#own').onclick=()=>{own=!own;$('#own').setAttribute('aria-pressed',own);setColours();drawSong();drawFlp();draw($('#now video'))};
 
 /* ---- films play while they are on screen ---- */
 const vids=$$('video[data-v]'),roll=v=>{if(v.paused){v.run=0;return}tintFilm(v);v.requestVideoFrameCallback?v.requestVideoFrameCallback(()=>roll(v)):requestAnimationFrame(()=>roll(v))};
-const source=v=>{const on=!v.paused,f=named(v.dataset.v),t=v.currentTime;if(v.f==f)return;v.f=f;v.onloadedmetadata=()=>{if(t)v.currentTime=t};v.src=`m/${f}.mp4?v=0587d225`;if(on)v.play().catch(()=>{})};
-vids.forEach(v=>{source(v);v.onplaying=()=>{if(!v.run){v.run=1;roll(v)}};v.onloadeddata=()=>tintFilm(v)});
-const films=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&!calm?e.target.play().catch(()=>{}):e.target.pause()),{threshold:.2});vids.forEach(v=>films.observe(v));
+const source=v=>{const on=!v.paused,f=named(v.dataset.v),t=v.currentTime;if(v.f==f)return;v.f=f;v.onloadedmetadata=()=>{if(t)v.currentTime=t};v.src=`m/${f}.mp4?v=b7d3a1b5`;if(on)v.play().catch(()=>{})};
+vids.forEach(v=>{v.onplaying=()=>{if(!v.run){v.run=1;roll(v)}};v.onloadeddata=()=>tintFilm(v)});
+const films=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!calm){source(e.target);e.target.play().catch(()=>{})}else e.target.pause()}),{threshold:.2});vids.forEach(v=>films.observe(v));
 /* with the system's animations off nothing starts by itself: each film gets a play key */
 if(calm)vids.forEach(v=>{const b=document.createElement('button'),box=v.parentElement;b.className='key on roll';b.setAttribute('aria-label','Play');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.8v14.4a.9.9 0 0 0 1.4.8l11-7.2a.9.9 0 0 0 0-1.6l-11-7.2A.9.9 0 0 0 7 4.8z"/></svg>';box.append(b);
  b.onclick=()=>v.play().catch(()=>{});v.addEventListener('play',()=>b.hidden=true);v.addEventListener('pause',()=>b.hidden=false);box.addEventListener('click',e=>{if(!b.contains(e.target)&&!v.paused)v.pause()})});
-const wanted=new Set(),bring=e=>{const n=named(e.dataset.p||e.dataset.v);load(n);if(e.dataset.p)load(n+'-m')};
-const near=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){near.unobserve(e.target);wanted.add(e.target);bring(e.target)}}),{rootMargin:'900px'});$$('canvas.pic,video[data-v]').forEach(c=>near.observe(c));
+const near=new IntersectionObserver(es=>es.forEach(({target:e,isIntersecting:on})=>{if(on){nearby.add(e);later(e)}else{nearby.delete(e);if(e.cover){drop(e.cover);e.cover=null}}}),{rootMargin:'900px'});$$('canvas.pic,video[data-v]').forEach(c=>near.observe(c));
+/* a pointer over the key of the other mode: its pictures start coming */
+const ahead=()=>{light=!light;nearby.forEach(e=>{if(!seen(e))return;const n=named(e.dataset.p||e.dataset.v),f=load(n);if(e.dataset.p)f.at||make(e,f,load(n+'-m'));else if(!f.at&&!f.file&&!f.busy)open1(f).then(()=>{if(named(e.dataset.v)!=n){f.at?.close?.();f.at=null}})});light=!light};
+$('#sun').addEventListener('pointerenter',ahead);$('#md-d').addEventListener('pointerenter',()=>light&&ahead());$('#md-l').addEventListener('pointerenter',()=>light||ahead());
 
 /* ---- language, sizes ---- */
 function setLang(l){
